@@ -1,14 +1,15 @@
+
 package com.MuhammadDwiYudhaUtama.frontend.states;
 
 import com.MuhammadDwiYudhaUtama.frontend.objects.GameObject;
 import com.MuhammadDwiYudhaUtama.frontend.objects.enemies.Boss;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.entityStrategy.FixedMovement;
-import com.MuhammadDwiYudhaUtama.frontend.states.Attack;
-import com.MuhammadDwiYudhaUtama.frontend.states.WaveState;
 import com.MuhammadDwiYudhaUtama.frontend.systems.LevelWaveManager;
-import com.badlogic.gdx.scenes.scene2d.ui.List;
+import com.MuhammadDwiYudhaUtama.frontend.systems.BulletManager;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
 
@@ -18,7 +19,7 @@ public abstract class NonSpellState implements WaveState {
     private static final float GLIDE_SECONDS = 1f;
 
     private final Random random = new Random();
-    private List<Supplier<Attack>> attacks;
+    private List<Supplier<Attack>> attacks = new ArrayList<>();
     private Attack currentAttack;
     private int currentIndex;
     private float phaseTimer = 0f;
@@ -32,12 +33,15 @@ public abstract class NonSpellState implements WaveState {
 
     protected float getIntroSeconds() { return 0f; }
     protected boolean isCollidableDuringIntro() { return true; }
-    protected EntityMovementPattern createIntroMovement(Boss boss) { return new FixedMovement(); }
+    protected EntityMovementPattern createIntroMovement(Boss boss) {
+        return new FixedMovement();
+    }
 
     // ====================================================
     // Core Methods
     // ====================================================
 
+    @Override
     // TODO: Implementasi method yang harusnya diwariskan dari WaveState, yaitu:
 
     // Ketika baru masuk State:
@@ -51,24 +55,44 @@ public abstract class NonSpellState implements WaveState {
     // 6. Isi variabel `attacks` dengan cara membuat attack.
     //    Player untuk parameter pembuatan attack diambil dari `manager`.
     // 7. Tetapkan agar `currentAttack` adalah `null`.
-
     public void onEnter(LevelWaveManager manager) {
+        phaseTimer = 0f;
+        currentAttack = null;
+        currentIndex = -1;
 
         Boss boss = manager.getBoss();
-        if(boss==null || boss.isDestroyed()) {
-            manager.spawnBoss(320, 464, "Rumia", boss.getHp());
+
+        if (boss == null || boss.isDestroyed()) {
+            boss = manager.spawnBoss(
+                320f, 464f, "Rumia", getPhaseLife()
+            );
         }
+
         boss.setLife(getPhaseLife());
-        boss.setSurvivesAtZeroHp();
+        boss.setSurvivesAtZeroHp(true);
 
-        if(getIntroSeconds() > 0) {
-
+        if (getIntroSeconds() > 0f) {
+            boss.setDamageable(false);
+            boss.setCollidable(isCollidableDuringIntro());
+            boss.setMovementPattern(createIntroMovement(boss));
         } else {
+            boss.setDamageable(true);
+            boss.setCollidable(true);
+            boss.setMovementPattern(
+                BossGlide.random(
+                    boss, GLIDE_DISTANCE, GLIDE_SECONDS, random
+                )
+            );
+        }
 
+        attacks = createAttacks(manager.getPlayer());
+
+        if (attacks == null) {
+            attacks = new ArrayList<>();
         }
     }
 
-
+    @Override
     // Ketika meng-update:
     // 1. Tambah `phaseTimer` sebesar `delta`.
     // 2. Ambil `Boss` dari `manager` (cukup *get*, tidak perlu spawn lagi).
@@ -83,20 +107,98 @@ public abstract class NonSpellState implements WaveState {
     //    5.1. Jika boss tidak `null`, tetapkan agar HP boss sesuai *life threshold*.
     //    5.2. Jika bulletManager dari `manager` tidak `null`, clear enemy bullet. (HINT: siapa ya yang berwenang atas bullet yang ada di screen?)
     //    5.3. Buat next state, dan pindah state dengan `manager`.
+    public void update(LevelWaveManager manager, float delta) {
+        phaseTimer += delta;
+        Boss boss = manager.getBoss();
+
+        if (boss != null
+            && !boss.isDestroyed()
+            && phaseTimer >= getIntroSeconds()) {
+
+            if (currentAttack == null && !attacks.isEmpty()) {
+                boss.setDamageable(true);
+                boss.setCollidable(true);
+                startAttack(boss, 0);
+            }
+
+            if (currentAttack != null) {
+                BulletManager bulletManager = manager.getBulletManager();
+
+                currentAttack.update(
+                    boss, bulletManager, delta
+                );
+
+                if (currentAttack.isFinished()
+                    && !attacks.isEmpty()) {
+                    startAttack(
+                        boss, pickAnotherAttack()
+                    );
+                }
+            }
+        }
+
+        float timeout = manager.getPlayer() == null
+            ? TEST_TIMEOUT_SECONDS
+            : getTimeoutSeconds();
+
+        boolean hpCutoffReached =
+            boss != null
+                && boss.getHp() < getLifeThreshold();
+
+        if (hpCutoffReached || phaseTimer >= timeout) {
+            if (boss != null) {
+                boss.setLife(getLifeThreshold());
+            }
+
+            BulletManager bulletManager =
+                manager.getBulletManager();
+
+            if (bulletManager != null) {
+                bulletManager.clearEnemyBullets(
+                    manager.getEntities()
+                );
+            }
+
+            WaveState nextState = createNextState();
+
+            if (nextState != null) {
+                manager.setState(nextState);
+            }
+        }
+    }
 
     // ====================================================
     // Helper
     // ====================================================
+
     private void startAttack(Boss boss, int index) {
-        currentIndex = index;
-        currentAttack = attacks.get(index).get();
-        boss.setMovementPattern(BossGlide.random(boss, GLIDE_DISTANCE, GLIDE_SECONDS, random));
+        if (attacks.isEmpty()) {
+            currentAttack = null;
+            return;
+        }
+
+        currentIndex = Math.max(
+            0, Math.min(index, attacks.size() - 1)
+        );
+
+        currentAttack = attacks.get(currentIndex).get();
+
+        boss.setMovementPattern(
+            BossGlide.random(
+                boss, GLIDE_DISTANCE, GLIDE_SECONDS, random
+            )
+        );
     }
 
     private int pickAnotherAttack() {
+        if (attacks.size() <= 1) {
+            return 0;
+        }
+
         int next = random.nextInt(attacks.size() - 1);
-        return (next >= currentIndex) ? next + 1 : next;
+
+        return (next >= currentIndex)
+            ? next + 1
+            : next;
     }
-
-
 }

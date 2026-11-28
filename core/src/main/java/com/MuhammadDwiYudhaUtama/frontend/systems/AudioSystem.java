@@ -14,7 +14,7 @@ public class AudioSystem {
     private Sound enemyDeath;
     private Sound itemPickup;
 
-    private boolean initialized = false;
+    private boolean initialized;
 
     private AudioSystem() {
     }
@@ -23,6 +23,7 @@ public class AudioSystem {
         if (instance == null) {
             instance = new AudioSystem();
         }
+
         return instance;
     }
 
@@ -31,44 +32,116 @@ public class AudioSystem {
             return;
         }
 
-        if (Gdx.audio == null || Gdx.files == null) {
-            Gdx.app.error("AudioSystem", "Audio API belum tersedia.");
+        if (
+            Gdx.audio == null
+                || Gdx.files == null
+        ) {
+            if (Gdx.app != null) {
+                Gdx.app.error(
+                    "AudioSystem",
+                    "LibGDX audio backend is not ready."
+                );
+            }
+
             return;
         }
 
         try {
-            Gdx.app.log("AudioSystem", "Memuat audio...");
+            bgm = loadMusic("audio/bgm.wav");
 
-            bgm = Gdx.audio.newMusic(
-                Gdx.files.internal("audio/bgm.wav")
-            );
-            bgm.setLooping(true);
-            bgm.setVolume(0.5f);
+            if (bgm != null) {
+                bgm.setLooping(true);
+                bgm.setVolume(0.50f);
+            }
 
-            bulletShot = Gdx.audio.newSound(
-                Gdx.files.internal("audio/bullet_shoot.wav")
-            );
+            bulletShot =
+                loadSound("audio/bullet_shoot.wav");
 
-            enemyDeath = Gdx.audio.newSound(
-                Gdx.files.internal("audio/enemy_death.wav")
-            );
+            enemyDeath =
+                loadSound("audio/enemy_death.wav");
 
-            itemPickup = Gdx.audio.newSound(
-                Gdx.files.internal("audio/item_pickup.wav")
-            );
+            itemPickup =
+                loadSound("audio/item_pickup.wav");
 
-            initialized = true;
-            Gdx.app.log("AudioSystem", "Audio berhasil dimuat.");
+            initialized =
+                bgm != null
+                    || bulletShot != null
+                    || enemyDeath != null
+                    || itemPickup != null;
 
-        } catch (Exception e) {
-            Gdx.app.error("AudioSystem", "Gagal memuat audio.", e);
+            if (Gdx.app != null) {
+                Gdx.app.log(
+                    "AudioSystem",
+                    initialized
+                        ? "Audio resources loaded."
+                        : "No audio resources were loaded."
+                );
+            }
+
+        } catch (Exception exception) {
+            if (Gdx.app != null) {
+                Gdx.app.error(
+                    "AudioSystem",
+                    "Audio initialization failed.",
+                    exception
+                );
+            }
+
             dispose();
         }
     }
 
+    private Music loadMusic(String path) {
+        if (!Gdx.files.internal(path).exists()) {
+            Gdx.app.error(
+                "AudioSystem",
+                "Missing BGM file: " + path
+            );
+
+            return null;
+        }
+
+        return Gdx.audio.newMusic(
+            Gdx.files.internal(path)
+        );
+    }
+
+    private Sound loadSound(String path) {
+        if (!Gdx.files.internal(path).exists()) {
+            Gdx.app.error(
+                "AudioSystem",
+                "Missing sound file: " + path
+            );
+
+            return null;
+        }
+
+        return Gdx.audio.newSound(
+            Gdx.files.internal(path)
+        );
+    }
+
     public void playBgm() {
-        if (bgm != null && !bgm.isPlaying()) {
+        if (bgm == null) {
+            if (Gdx.app != null) {
+                Gdx.app.error(
+                    "AudioSystem",
+                    "BGM object is null; check assets/audio/bgm.wav."
+                );
+            }
+
+            return;
+        }
+
+        if (!bgm.isPlaying()) {
             bgm.play();
+
+            if (Gdx.app != null) {
+                Gdx.app.log(
+                    "AudioSystem",
+                    "BGM playback started."
+                );
+            }
         }
     }
 
@@ -80,7 +153,12 @@ public class AudioSystem {
 
     public void setBgmVolume(float volume) {
         if (bgm != null) {
-            bgm.setVolume(Math.max(0f, Math.min(1f, volume)));
+            bgm.setVolume(
+                Math.max(
+                    0f,
+                    Math.min(1f, volume)
+                )
+            );
         }
     }
 

@@ -1,13 +1,14 @@
+
 package com.MuhammadDwiYudhaUtama.frontend.lwjgl3;
 
 import com.MuhammadDwiYudhaUtama.frontend.Main;
+
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 
 public class Lwjgl3Launcher {
 
     public static void main(String[] args) {
-
         if (StartupHelper.startNewJvmIfRequired()) {
             return;
         }
@@ -16,7 +17,6 @@ public class Lwjgl3Launcher {
     }
 
     private static Lwjgl3Application createApplication() {
-
         return new Lwjgl3Application(
             new Main(),
             getDefaultConfiguration()
@@ -41,8 +41,12 @@ public class Lwjgl3Launcher {
                 .refreshRate + 1
         );
 
-        // Ukuran jendela disesuaikan dengan area permainan dan HUD.
-        configuration.setWindowedMode(800, 600);
+        // 16:9 desktop window.
+        // FitViewport handles other window sizes.
+        configuration.setWindowedMode(
+            1600,
+            900
+        );
 
         configuration.setWindowIcon(
             "libgdx128.png",

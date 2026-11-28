@@ -1,4 +1,3 @@
-
 package com.MuhammadDwiYudhaUtama.frontend.systems;
 
 import com.MuhammadDwiYudhaUtama.frontend.objects.GameObject;
@@ -8,6 +7,7 @@ import com.MuhammadDwiYudhaUtama.frontend.objects.enemies.Fairy;
 import com.MuhammadDwiYudhaUtama.frontend.objects.items.Item;
 import com.MuhammadDwiYudhaUtama.frontend.objects.items.ItemType;
 import com.MuhammadDwiYudhaUtama.frontend.states.WaveState;
+import com.MuhammadDwiYudhaUtama.frontend.states.Stage2States;
 import com.MuhammadDwiYudhaUtama.frontend.states.FairyWaveState;
 
 import java.util.ArrayList;
@@ -33,11 +33,29 @@ public class LevelWaveManager {
         BulletManager bulletManager,
         Player player
     ) {
+        this(
+            entities,
+            bulletManager,
+            player,
+            false
+        );
+    }
+
+    public LevelWaveManager(
+        List<GameObject> entities,
+        BulletManager bulletManager,
+        Player player,
+        boolean stage2
+    ) {
         this.entities = entities;
         this.bulletManager = bulletManager;
         this.player = player;
 
-        setState(new FairyWaveState());
+        setState(
+            stage2
+                ? new Stage2States.Opening()
+                : new FairyWaveState()
+        );
     }
 
     public LevelWaveManager(
@@ -87,10 +105,17 @@ public class LevelWaveManager {
         int hp
     ) {
         Fairy f = EntityFactory.createFairy(
-            x, y, name, hp, "fairy_idle_blue"
+            x,
+            y,
+            name,
+            hp,
+            "fairy_idle_blue"
         );
 
-        if (entities != null && !entities.contains(f)) {
+        if (
+            entities != null
+                && !entities.contains(f)
+        ) {
             entities.add(f);
         }
 
@@ -110,10 +135,16 @@ public class LevelWaveManager {
         int hp
     ) {
         Boss b = EntityFactory.createBoss(
-            x, y, name, hp
+            x,
+            y,
+            name,
+            hp
         );
 
-        if (entities != null && !entities.contains(b)) {
+        if (
+            entities != null
+                && !entities.contains(b)
+        ) {
             entities.add(b);
         }
 
@@ -128,10 +159,15 @@ public class LevelWaveManager {
         ItemType type
     ) {
         Item item = EntityFactory.createItem(
-            x, y, type
+            x,
+            y,
+            type
         );
 
-        if (entities != null && !entities.contains(item)) {
+        if (
+            entities != null
+                && !entities.contains(item)
+        ) {
             entities.add(item);
         }
 
@@ -140,12 +176,18 @@ public class LevelWaveManager {
 
     public boolean areAllFairiesDefeated() {
 
-        if (fairies == null || fairies.isEmpty()) {
+        if (
+            fairies == null
+                || fairies.isEmpty()
+        ) {
             return true;
         }
 
         for (Fairy f : fairies) {
-            if (f != null && !f.isDestroyed()) {
+            if (
+                f != null
+                    && !f.isDestroyed()
+            ) {
                 return false;
             }
         }

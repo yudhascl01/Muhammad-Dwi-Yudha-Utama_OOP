@@ -22,7 +22,8 @@ public class FairyWaveState implements WaveState {
 
     private float waveTimer = 0f;
 
-    private final Queue<SpawnEvent> timelineQueue = new LinkedList<>();
+    private final Queue<SpawnEvent> timelineQueue =
+        new LinkedList<>();
 
     // ====================================================
     // Core Methods
@@ -34,30 +35,46 @@ public class FairyWaveState implements WaveState {
 
         timelineQueue.clear();
 
-        buildStage1Timeline(manager.getPlayer());
+        buildStage1Timeline(
+            manager.getPlayer()
+        );
     }
 
     @Override
-    public void update(LevelWaveManager manager, float delta) {
+    public void update(
+        LevelWaveManager manager,
+        float delta
+    ) {
 
         waveTimer += delta;
 
         while (
             !timelineQueue.isEmpty()
-                && timelineQueue.peek().getTriggerTime() < waveTimer
+                && timelineQueue.peek()
+                .getTriggerTime() < waveTimer
         ) {
             SpawnEvent event = timelineQueue.poll();
 
             event.execute(manager);
         }
 
-        updateActiveFairies(manager, delta);
+        updateActiveFairies(
+            manager,
+            delta
+        );
 
         if (
-            (timelineQueue.isEmpty() && manager.areAllFairiesDefeated())
+            (
+                timelineQueue.isEmpty()
+                    && manager.areAllFairiesDefeated()
+            )
                 || waveTimer > 33.5f
         ) {
-            manager.setState(new StageClearState());
+            clearRemainingFairies(manager);
+
+            manager.setState(
+                new BossPhase1State()
+            );
         }
     }
 
@@ -68,15 +85,20 @@ public class FairyWaveState implements WaveState {
     private void buildStage1Timeline(Player player) {
 
         // --- Wave 1: Left S-Curve Stream ---
-        float[] w1X = {60f, 68f, 76f, 84f, 92f};
+        float[] w1X = {
+            60f, 68f, 76f, 84f, 92f
+        };
 
         for (int i = 0; i < w1X.length; i++) {
             float time = 2.13f + i * 0.267f;
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, w1X[i], 480f,
-                    "Left S-Curve Fairy", 8,
+                    time,
+                    w1X[i],
+                    480f,
+                    "Left S-Curve Fairy",
+                    8,
                     new SCurveMovement(
                         130f,
                         (float) Math.toRadians(270),
@@ -98,8 +120,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, w2X[i], 480f,
-                    "Right S-Curve Fairy", 8,
+                    time,
+                    w2X[i],
+                    480f,
+                    "Right S-Curve Fairy",
+                    8,
                     new SCurveMovement(
                         130f,
                         (float) Math.toRadians(270),
@@ -119,8 +144,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, leftX, 480f,
-                    "Wave 3 Left Fairy", 8,
+                    time,
+                    leftX,
+                    480f,
+                    "Wave 3 Left Fairy",
+                    8,
                     new DiveAndBankMovement(
                         130f,
                         (float) Math.toRadians(270),
@@ -134,8 +162,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, rightX, 480f,
-                    "Wave 3 Right Fairy", 8,
+                    time,
+                    rightX,
+                    480f,
+                    "Wave 3 Right Fairy",
+                    8,
                     new DiveAndBankMovement(
                         130f,
                         (float) Math.toRadians(270),
@@ -172,16 +203,29 @@ public class FairyWaveState implements WaveState {
             float time = s[0];
             float x = s[1];
 
-            boolean exitRight = s[2] == 1f;
-            boolean isSub2Shooter = s[3] == 1f;
+            boolean exitRight =
+                s[2] == 1f;
 
-            ShootingPattern shootPat = isSub2Shooter
-                ? new SpreadShot(160f, 5, 144f, 10, player, null)
-                : null;
+            boolean isSub2Shooter =
+                s[3] == 1f;
+
+            ShootingPattern shootPat =
+                isSub2Shooter
+                    ? new SpreadShot(
+                    160f,
+                    5,
+                    144f,
+                    10,
+                    player,
+                    null
+                )
+                    : null;
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, x, 480f,
+                    time,
+                    x,
+                    480f,
                     isSub2Shooter
                         ? "Red Sniper Fairy"
                         : "Red Hover Fairy",
@@ -195,7 +239,9 @@ public class FairyWaveState implements WaveState {
                         150f
                     ),
                     shootPat,
-                    isSub2Shooter ? ItemType.POWER : null,
+                    isSub2Shooter
+                        ? ItemType.POWER
+                        : null,
                     "RED"
                 )
             );
@@ -203,42 +249,55 @@ public class FairyWaveState implements WaveState {
 
         // --- Wave 5: High-Speed Popcorn Ambush ---
         boolean[] isSub1 = {
-            false, false, true, false, true, false, false, true, true, false,
-            false, false, false, true, true, false, false, true, true
+            false, false, true, false, true,
+            false, false, true, true, false,
+            false, false, false, true, true,
+            false, false, true, true
         };
 
         boolean[] isMirrored = {
-            true, false, true, false, true, false, true, false, true, false,
-            false, true, false, true, false, true, false, true, false
+            true, false, true, false, true,
+            false, true, false, true, false,
+            false, true, false, true, false,
+            true, false, true, false
         };
 
         float[] popcornX = {
-            240f, 65f, 315f, 135f, 275f, 90f, 340f, 175f, 50f, 220f,
-            300f, 110f, 260f, 80f, 330f, 190f, 70f, 285f, 150f
+            240f, 65f, 315f, 135f, 275f,
+            90f, 340f, 175f, 50f, 220f,
+            300f, 110f, 260f, 80f, 330f,
+            190f, 70f, 285f, 150f
         };
 
         for (int i = 0; i < popcornX.length; i++) {
             float time = 20.33f + i * 0.167f;
 
-            EntityMovementPattern mov = isSub1[i]
-                ? new DiveAndBankMovement(
-                140f,
-                (float) Math.toRadians(270),
-                1.67f,
-                isMirrored[i] ? 1.1781f : -1.1781f,
-                1.67f
-            )
-                : new SCurveMovement(
-                140f,
-                (float) Math.toRadians(270),
-                isMirrored[i]
-            );
+            EntityMovementPattern mov =
+                isSub1[i]
+                    ? new DiveAndBankMovement(
+                    140f,
+                    (float) Math.toRadians(270),
+                    1.67f,
+                    isMirrored[i]
+                        ? 1.1781f
+                        : -1.1781f,
+                    1.67f
+                )
+                    : new SCurveMovement(
+                    140f,
+                    (float) Math.toRadians(270),
+                    isMirrored[i]
+                );
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, popcornX[i], 480f,
-                    "Popcorn Ambush Fairy", 8,
-                    mov, null
+                    time,
+                    popcornX[i],
+                    480f,
+                    "Popcorn Ambush Fairy",
+                    8,
+                    mov,
+                    null
                 )
             );
         }
@@ -252,8 +311,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, x1, 480f,
-                    "Pre-Midboss Right Column", 3,
+                    time,
+                    x1,
+                    480f,
+                    "Pre-Midboss Right Column",
+                    3,
                     new SCurveMovement(
                         140f,
                         (float) Math.toRadians(270),
@@ -265,8 +327,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, x2, 480f,
-                    "Pre-Midboss Right Column", 3,
+                    time,
+                    x2,
+                    480f,
+                    "Pre-Midboss Right Column",
+                    3,
                     new SCurveMovement(
                         140f,
                         (float) Math.toRadians(270),
@@ -285,8 +350,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, x1, 480f,
-                    "Pre-Midboss Left Column", 3,
+                    time,
+                    x1,
+                    480f,
+                    "Pre-Midboss Left Column",
+                    3,
                     new SCurveMovement(
                         140f,
                         (float) Math.toRadians(270),
@@ -298,8 +366,11 @@ public class FairyWaveState implements WaveState {
 
             timelineQueue.add(
                 new SpawnEvent(
-                    time, x2, 480f,
-                    "Pre-Midboss Left Column", 3,
+                    time,
+                    x2,
+                    480f,
+                    "Pre-Midboss Left Column",
+                    3,
                     new SCurveMovement(
                         140f,
                         (float) Math.toRadians(270),
@@ -315,7 +386,8 @@ public class FairyWaveState implements WaveState {
         LevelWaveManager manager,
         float delta
     ) {
-        List<Fairy> fairies = manager.getFairies();
+        List<Fairy> fairies =
+            manager.getFairies();
 
         if (fairies != null) {
             var fIter = fairies.iterator();
@@ -328,7 +400,10 @@ public class FairyWaveState implements WaveState {
                         || fairy.isDestroyed()
                         || fairy.isOffScreen(416, 464)
                 ) {
-                    if (fairy != null && !fairy.isDestroyed()) {
+                    if (
+                        fairy != null
+                            && !fairy.isDestroyed()
+                    ) {
                         fairy.destroy();
                     }
 
@@ -347,26 +422,52 @@ public class FairyWaveState implements WaveState {
                         instanceof StopAndGoMovement
                 ) {
                     StopAndGoMovement stopAndGo =
-                        (StopAndGoMovement) fairy.getMovementPattern();
+                        (StopAndGoMovement)
+                            fairy.getMovementPattern();
 
                     if (
                         stopAndGo.shouldFireSpread()
                             && insidePlayfield
-                            && fairy.getShootingPattern() != null
+                            && fairy.getShootingPattern()
+                            != null
                     ) {
-                        fairy.shootBullet(manager.getBulletManager());
+                        fairy.shootBullet(
+                            manager.getBulletManager()
+                        );
                     }
 
                 } else {
                     if (
-                        fairy.getShootingPattern() != null
+                        fairy.getShootingPattern()
+                            != null
                             && fairy.canShoot(delta)
                             && insidePlayfield
                     ) {
-                        fairy.shootBullet(manager.getBulletManager());
+                        fairy.shootBullet(
+                            manager.getBulletManager()
+                        );
                     }
                 }
             }
         }
+    }
+
+    private void clearRemainingFairies(
+        LevelWaveManager manager
+    ) {
+        List<Fairy> fairies =
+            manager.getFairies();
+
+        if (fairies == null) {
+            return;
+        }
+
+        for (Fairy fairy : fairies) {
+            if (fairy != null) {
+                fairy.destroy();
+            }
+        }
+
+        fairies.clear();
     }
 }

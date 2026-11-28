@@ -32,18 +32,26 @@ public class AssetManager {
 
     public Texture loadTexture(String filename) {
         if (!textureMap.containsKey(filename)) {
-            if (Gdx.files == null || !Gdx.files.internal(filename).exists()) {
+            if (
+                Gdx.files == null
+                    || !Gdx.files.internal(filename).exists()
+            ) {
                 return null;
             }
 
-            Texture texture = new Texture(Gdx.files.internal(filename));
+            Texture texture =
+                new Texture(Gdx.files.internal(filename));
+
             textureMap.put(filename, texture);
         }
 
         return textureMap.get(filename);
     }
 
-    public void registerRegion(String key, TextureRegion region) {
+    public void registerRegion(
+        String key,
+        TextureRegion region
+    ) {
         textureRegionMap.put(key, region);
     }
 
@@ -59,9 +67,16 @@ public class AssetManager {
 
         if (texture != null) {
             TextureRegion[][] grid =
-                TextureRegion.split(texture, tileWidth, tileHeight);
+                TextureRegion.split(
+                    texture,
+                    tileWidth,
+                    tileHeight
+                );
 
-            textureRegionMap.put(key, grid[row][col]);
+            textureRegionMap.put(
+                key,
+                grid[row][col]
+            );
         }
     }
 
@@ -75,8 +90,14 @@ public class AssetManager {
         float frameDuration
     ) {
         registerAnimationFromSheet(
-            key, filename, tileWidth, tileHeight,
-            row, 0, numFrames, frameDuration,
+            key,
+            filename,
+            tileWidth,
+            tileHeight,
+            row,
+            0,
+            numFrames,
+            frameDuration,
             Animation.PlayMode.LOOP
         );
     }
@@ -96,21 +117,34 @@ public class AssetManager {
 
         if (texture != null) {
             TextureRegion[][] grid =
-                TextureRegion.split(texture, tileWidth, tileHeight);
+                TextureRegion.split(
+                    texture,
+                    tileWidth,
+                    tileHeight
+                );
 
-            TextureRegion[] frames = new TextureRegion[numFrames];
+            TextureRegion[] frames =
+                new TextureRegion[numFrames];
 
             for (int i = 0; i < numFrames; i++) {
-                frames[i] = grid[row][startCol + i];
+                frames[i] =
+                    grid[row][startCol + i];
             }
 
             Animation<TextureRegion> animation =
-                new Animation<>(frameDuration, frames);
+                new Animation<>(
+                    frameDuration,
+                    frames
+                );
 
             animation.setPlayMode(playMode);
 
             animationMap.put(key, animation);
-            textureRegionMap.put(key, frames[0]);
+
+            textureRegionMap.put(
+                key,
+                frames[0]
+            );
         }
     }
 
@@ -126,9 +160,17 @@ public class AssetManager {
         boolean flipY
     ) {
         registerFlippedAnimationFromSheet(
-            key, filename, tileWidth, tileHeight,
-            row, 0, numFrames, frameDuration,
-            Animation.PlayMode.LOOP, flipX, flipY
+            key,
+            filename,
+            tileWidth,
+            tileHeight,
+            row,
+            0,
+            numFrames,
+            frameDuration,
+            Animation.PlayMode.LOOP,
+            flipX,
+            flipY
         );
     }
 
@@ -149,25 +191,43 @@ public class AssetManager {
 
         if (texture != null) {
             TextureRegion[][] grid =
-                TextureRegion.split(texture, tileWidth, tileHeight);
+                TextureRegion.split(
+                    texture,
+                    tileWidth,
+                    tileHeight
+                );
 
-            TextureRegion[] frames = new TextureRegion[numFrames];
+            TextureRegion[] frames =
+                new TextureRegion[numFrames];
 
             for (int i = 0; i < numFrames; i++) {
                 TextureRegion frame =
-                    new TextureRegion(grid[row][startCol + i]);
+                    new TextureRegion(
+                        grid[row][startCol + i]
+                    );
 
-                frame.flip(flipX, flipY);
+                frame.flip(
+                    flipX,
+                    flipY
+                );
+
                 frames[i] = frame;
             }
 
             Animation<TextureRegion> animation =
-                new Animation<>(frameDuration, frames);
+                new Animation<>(
+                    frameDuration,
+                    frames
+                );
 
             animation.setPlayMode(playMode);
 
             animationMap.put(key, animation);
-            textureRegionMap.put(key, frames[0]);
+
+            textureRegionMap.put(
+                key,
+                frames[0]
+            );
         }
     }
 
@@ -179,106 +239,228 @@ public class AssetManager {
         return getTextureRegion(key);
     }
 
-    public Animation<TextureRegion> getAnimation(String key) {
+    public Animation<TextureRegion> getAnimation(
+        String key
+    ) {
         return animationMap.get(key);
+    }
+
+    private boolean hasAnimationSheet(
+        String filename,
+        int frameWidth,
+        int frameHeight,
+        int row,
+        int startColumn,
+        int frameCount
+    ) {
+        Texture texture = loadTexture(filename);
+
+        return texture != null
+            && frameWidth > 0
+            && frameHeight > 0
+            && row >= 0
+            && startColumn >= 0
+            && frameCount > 0
+            && texture.getWidth()
+            >= (startColumn + frameCount) * frameWidth
+            && texture.getHeight()
+            >= (row + 1) * frameHeight;
     }
 
     public void init() {
         registerAnimationFromSheet(
-            "player_idle", "player.png",
-            32, 48, 0, 0, 8, 0.125f,
+            "player_idle",
+            "player.png",
+            32, 48,
+            0, 0, 8,
+            0.125f,
             Animation.PlayMode.LOOP
         );
 
         registerAnimationFromSheet(
-            "player_left", "player.png",
-            32, 48, 1, 0, 4, 0.12f,
+            "player_left",
+            "player.png",
+            32, 48,
+            1, 0, 4,
+            0.12f,
             Animation.PlayMode.LOOP
         );
 
         registerAnimationFromSheet(
-            "player_right", "player.png",
-            32, 48, 2, 0, 4, 0.12f,
+            "player_right",
+            "player.png",
+            32, 48,
+            2, 0, 4,
+            0.12f,
             Animation.PlayMode.LOOP
         );
 
         registerAnimationFromSheet(
-            "boss_idle", "rumia.png",
-            64, 64, 0, 0, 4, 0.2f,
+            "boss_idle",
+            "rumia.png",
+            64, 64,
+            0, 0, 4,
+            0.2f,
             Animation.PlayMode.LOOP
         );
 
         registerAnimationFromSheet(
-            "boss_left", "rumia.png",
-            64, 64, 1, 0, 4, 0.15f,
+            "boss_left",
+            "rumia.png",
+            64, 64,
+            1, 0, 4,
+            0.15f,
             Animation.PlayMode.REVERSED
         );
 
         registerAnimationFromSheet(
-            "boss_right", "rumia.png",
-            64, 64, 2, 0, 4, 0.15f,
+            "boss_right",
+            "rumia.png",
+            64, 64,
+            2, 0, 4,
+            0.15f,
             Animation.PlayMode.NORMAL
         );
 
+        // Optional Stage 2 character sprite sheets.
+        // If the assets are added, Stage2States uses them.
+        if (
+            hasAnimationSheet(
+                "cirno.png",
+                64, 64,
+                0, 0, 4
+            )
+        ) {
+            registerAnimationFromSheet(
+                "cirno_idle",
+                "cirno.png",
+                64, 64,
+                0, 0, 4,
+                0.2f,
+                Animation.PlayMode.LOOP
+            );
+        }
+
+        if (
+            hasAnimationSheet(
+                "daiyousei.png",
+                64, 64,
+                0, 0, 4
+            )
+        ) {
+            registerAnimationFromSheet(
+                "daiyousei_idle",
+                "daiyousei.png",
+                64, 64,
+                0, 0, 4,
+                0.15f,
+                Animation.PlayMode.LOOP
+            );
+        }
+
         registerAnimationFromSheet(
-            "fairy_idle_red", "fairy.png",
-            32, 32, 1, 0, 8, 0.125f,
+            "fairy_idle_red",
+            "fairy.png",
+            32, 32,
+            1, 0, 8,
+            0.125f,
             Animation.PlayMode.LOOP
         );
 
         registerAnimationFromSheet(
-            "fairy_idle_blue", "fairy.png",
-            32, 32, 0, 0, 8, 0.125f,
+            "fairy_idle_blue",
+            "fairy.png",
+            32, 32,
+            0, 0, 8,
+            0.125f,
             Animation.PlayMode.LOOP
         );
 
         registerRegionFromSheet(
-            "bullet_amulet", "amulet_reimu.png",
-            16, 16, 0, 0
+            "bullet_amulet",
+            "amulet_reimu.png",
+            16, 16,
+            0, 0
         );
 
         registerRegionFromSheet(
-            "bullet_amulet_homing", "amulet_reimu.png",
-            16, 16, 1, 0
+            "bullet_amulet_homing",
+            "amulet_reimu.png",
+            16, 16,
+            1, 0
         );
 
         registerRegionFromSheet(
-            "bullet_danmaku", "bullets_small.png",
-            16, 16, 2, 3
+            "bullet_danmaku",
+            "bullets_small.png",
+            16, 16,
+            2, 3
         );
 
         // TODO (4 poin): Daftarkan variasi warna tekstur peluru Danmaku
         // (bullets_small.png, ukuran 16x16 per tile)
 
-        registerRegionFromSheet("bullet_danmaku_blue",
-            "bullets_small.png", 16, 16, 2, 3);
-
-        registerRegionFromSheet("bullet_danmaku_red",
-            "bullets_small.png", 16, 16, 2, 6);
-
-        registerRegionFromSheet("bullet_danmaku_purple",
-            "bullets_small.png", 16, 16, 2, 4);
-
-        registerRegionFromSheet("bullet_danmaku_orange",
-            "bullets_small.png", 16, 16, 2, 15);
-
-        registerRegionFromSheet("bullet_danmaku_green",
-            "bullets_small.png", 16, 16, 2, 10);
-
         registerRegionFromSheet(
-            "item_power", "items.png", 16, 16, 0, 0
+            "bullet_danmaku_blue",
+            "bullets_small.png",
+            16, 16,
+            2, 3
         );
 
         registerRegionFromSheet(
-            "item_point", "items.png", 16, 16, 0, 1
+            "bullet_danmaku_red",
+            "bullets_small.png",
+            16, 16,
+            2, 6
         );
 
         registerRegionFromSheet(
-            "item_bomb", "items.png", 16, 16, 0, 3
+            "bullet_danmaku_purple",
+            "bullets_small.png",
+            16, 16,
+            2, 4
         );
 
         registerRegionFromSheet(
-            "item_life", "items.png", 16, 16, 0, 5
+            "bullet_danmaku_orange",
+            "bullets_small.png",
+            16, 16,
+            2, 15
+        );
+
+        registerRegionFromSheet(
+            "bullet_danmaku_green",
+            "bullets_small.png",
+            16, 16,
+            2, 10
+        );
+
+        registerRegionFromSheet(
+            "item_power",
+            "items.png",
+            16, 16,
+            0, 0
+        );
+
+        registerRegionFromSheet(
+            "item_point",
+            "items.png",
+            16, 16,
+            0, 1
+        );
+
+        registerRegionFromSheet(
+            "item_bomb",
+            "items.png",
+            16, 16,
+            0, 3
+        );
+
+        registerRegionFromSheet(
+            "item_life",
+            "items.png",
+            16, 16,
+            0, 5
         );
     }
 

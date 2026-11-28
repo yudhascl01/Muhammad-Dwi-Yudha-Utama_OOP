@@ -1,6 +1,7 @@
 
 package com.MuhammadDwiYudhaUtama.frontend.systems;
 
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
@@ -20,12 +21,17 @@ import java.util.List;
 
 public class StageFacade {
 
-    private static final float PLAYFIELD_WIDTH = 416f;
-    private static final float PLAYFIELD_HEIGHT = 464f;
+    private static final float PLAYFIELD_WIDTH =
+        416f;
 
-    private final List<GameObject> entities = new ArrayList<>();
+    private static final float PLAYFIELD_HEIGHT =
+        464f;
 
-    private final BulletManager bulletManager = new BulletManager();
+    private final List<GameObject> entities =
+        new ArrayList<>();
+
+    private final BulletManager bulletManager =
+        new BulletManager();
 
     private final CollisionReferee collisionReferee =
         new CollisionReferee();
@@ -35,6 +41,12 @@ public class StageFacade {
 
     private final Player player;
 
+    /*
+     * Tidak final, karena StageFacade yang sama
+     * akan berpindah dari Stage 1 ke Stage 2.
+     */
+    private boolean stage2;
+
     private LevelWaveManager waveManager;
 
     // ====================================================
@@ -42,6 +54,15 @@ public class StageFacade {
     // ====================================================
 
     public StageFacade(GameObserver hud) {
+        this(hud, false);
+    }
+
+    public StageFacade(
+        GameObserver hud,
+        boolean stage2
+    ) {
+
+        this.stage2 = stage2;
 
         player = EntityFactory.createPlayer(
             200,
@@ -56,14 +77,19 @@ public class StageFacade {
 
         entities.add(player);
 
-        bulletManager.setEntities(entities);
+        bulletManager.setEntities(
+            entities
+        );
 
-        inputHandler.setEntities(entities);
+        inputHandler.setEntities(
+            entities
+        );
 
         waveManager = new LevelWaveManager(
             entities,
             bulletManager,
-            player
+            player,
+            stage2
         );
     }
 
@@ -73,11 +99,19 @@ public class StageFacade {
 
     public void update(float delta) {
 
-        if (!isStageClear() && !isGameOver()) {
+        if (
+            !isStageClear()
+                && !isGameOver()
+        ) {
 
-            for (Command command : inputHandler.handleInput(delta)) {
-
-                command.execute(player, bulletManager);
+            for (
+                Command command :
+                inputHandler.handleInput(delta)
+            ) {
+                command.execute(
+                    player,
+                    bulletManager
+                );
             }
 
             waveManager.update(delta);
@@ -103,12 +137,71 @@ public class StageFacade {
         }
     }
 
+    // ====================================================
+    // Stage Transition
+    // ====================================================
+
+    /**
+     * Memulai Stage 2 setelah Stage 1 clear.
+     *
+     * Player, score, lives, dan status player
+     * dipertahankan karena object Player tidak dibuat
+     * ulang.
+     */
+    public void startStage2() {
+
+        if (stage2) {
+            return;
+        }
+
+        if (!isStageClear()) {
+            return;
+        }
+
+        // Tandai facade sebagai Stage 2.
+        stage2 = true;
+
+        // Bersihkan seluruh entity Stage 1.
+        entities.clear();
+
+        // Pertahankan player yang sama.
+        entities.add(player);
+
+        // Bersihkan bullet dari Stage 1.
+        bulletManager.clearEnemyBullets();
+
+        bulletManager.clearPlayerBullets();
+
+        /*
+         * Buat wave manager Stage 2 dengan player
+         * dan entity list yang sama.
+         */
+        waveManager = new LevelWaveManager(
+            entities,
+            bulletManager,
+            player,
+            true
+        );
+    }
+
+    // ====================================================
+    // Stage State
+    // ====================================================
+
     public boolean isStageClear() {
 
         return waveManager != null
             && waveManager.getCurrentState()
             instanceof StageClearState;
     }
+
+    public boolean isGameOver() {
+        return player.isGameOver();
+    }
+
+    // ====================================================
+    // Restart
+    // ====================================================
 
     public void restart() {
 
@@ -125,17 +218,88 @@ public class StageFacade {
         waveManager = new LevelWaveManager(
             entities,
             bulletManager,
-            player
+            player,
+            stage2
         );
     }
 
     // ====================================================
-    // Render
+    // Render Background
     // ====================================================
 
-    public void render(SpriteBatch batch) {
 
-        for (GameObject entity : entities) {
+    public void renderBackground(
+        SpriteBatch batch
+    ) {
+        if (batch == null) {
+            return;
+        }
+
+        Texture background =
+            AssetManager.getInstance()
+                .loadTexture(
+                    "stage2_background.png"
+                );
+
+        if (background != null) {
+
+            float textureAspect =
+                (float) background.getWidth()
+                    / background.getHeight();
+
+            float playfieldAspect =
+                PLAYFIELD_WIDTH
+                    / PLAYFIELD_HEIGHT;
+
+            float u = 0f;
+            float v = 0f;
+            float u2 = 1f;
+            float v2 = 1f;
+
+            if (textureAspect > playfieldAspect) {
+
+                float visibleWidth =
+                    playfieldAspect / textureAspect;
+
+                u = (1f - visibleWidth) / 2f;
+                u2 = 1f - u;
+
+            } else if (textureAspect < playfieldAspect) {
+
+                float visibleHeight =
+                    textureAspect / playfieldAspect;
+
+                v = (1f - visibleHeight) / 2f;
+                v2 = 1f - v;
+            }
+
+            batch.draw(
+                background,
+                0f,
+                0f,
+                PLAYFIELD_WIDTH,
+                PLAYFIELD_HEIGHT,
+                u,
+                v,
+                u2,
+                v2
+            );
+        }
+    }
+
+
+    // ====================================================
+    // Render Entities
+    // ====================================================
+
+    public void render(
+        SpriteBatch batch
+    ) {
+
+        for (
+            GameObject entity :
+            entities
+        ) {
 
             if (!entity.isDestroyed()) {
                 entity.render(batch);
@@ -145,22 +309,24 @@ public class StageFacade {
         bulletManager.render(batch);
     }
 
-    public void renderOverlay(ShapeRenderer shapeRenderer) {
+    // ====================================================
+    // Render Overlay
+    // ====================================================
 
-        player.renderFocusIndicator(shapeRenderer);
+    public void renderOverlay(
+        ShapeRenderer shapeRenderer
+    ) {
+
+        player.renderFocusIndicator(
+            shapeRenderer
+        );
     }
 
     // ====================================================
     // Query
     // ====================================================
 
-    public boolean isGameOver() {
-
-        return player.isGameOver();
-    }
-
     public long getScore() {
-
         return player.getScore();
     }
 
@@ -175,7 +341,8 @@ public class StageFacade {
         float screenHeight
     ) {
 
-        Iterator<T> iterator = list.iterator();
+        Iterator<T> iterator =
+            list.iterator();
 
         while (iterator.hasNext()) {
 
@@ -184,7 +351,10 @@ public class StageFacade {
             entity.update(delta);
 
             if (
-                entity.isOffScreen(screenWidth, screenHeight)
+                entity.isOffScreen(
+                    screenWidth,
+                    screenHeight
+                )
                     || entity.isDestroyed()
             ) {
                 iterator.remove();

@@ -4,7 +4,7 @@ package com.MuhammadDwiYudhaUtama.frontend.states;
 import com.MuhammadDwiYudhaUtama.frontend.objects.GameObject;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.bulletStrategy.LinearBulletMovement;
-import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.bulletStrategy.StopAndTurnMovement;
+import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.entityStrategy.StopAndTurnMovement;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.shootingStrategy.RingShot;
 import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.shootingStrategy.SpreadShot;
 

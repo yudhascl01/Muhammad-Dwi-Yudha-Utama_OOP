@@ -1,7 +1,8 @@
-package com.MuhammadDwiYudhaUtama.frontend.objects.patterns.bulletStrategy;
+package com.MuhammadDwiYudhaUtama.frontend.objects.patterns.entityStrategy;
 
 import com.MuhammadDwiYudhaUtama.frontend.objects.GameObject;
 import com.MuhammadDwiYudhaUtama.frontend.objects.bullets.Bullet;
+import com.MuhammadDwiYudhaUtama.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
 
 public class StopAndTurnMovement implements BulletMovementPattern {
 
